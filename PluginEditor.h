@@ -24,6 +24,7 @@ public:
     bool isMini = false;
     float lit = 0.0f;                    // potard BOOST : 1 = boost enclenche (sprites ON), 0 = OFF
     float diamRatio = 0.95f;             // diametre visible / cote du sprite
+    juce::Rectangle<float> spriteArea;   // place exacte du sprite dans le composant (unites logiques)
     const KnobImages* img = nullptr;
     float startAngle = 0.0f, endAngle = 1.0f;
     bool hitTest (int x, int y) override;
@@ -39,6 +40,8 @@ private:
     juce::Image cCentre, cRot, cReflect, cCentreOn, cRotOn, frame, scratch;
     std::vector<juce::uint32> accum;     // flou : somme exacte des positions (A, R, G, B premultiplies)
     float cacheSc = 0.0f;
+    juce::Rectangle<float> cacheArea;
+    int spriteOx = 0, spriteOy = 0;
     int cacheW = 0, cacheH = 0;
     float lastAngle = 1.0e9f, blurSpan = 0.0f, blurDir = 1.0f, drawnAngle = 1.0e9f, drawnSpan = -1.0f, drawnLit = -1.0f;
 };
