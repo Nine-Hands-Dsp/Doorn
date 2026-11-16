@@ -51,7 +51,7 @@ const DoornAudioProcessor::LearnDef& DoornAudioProcessor::learnDef (int i)
         { "bass",    "Bass",             ccBass,     learnContinuous, 0 },
         { "eq",      "EQ",               ccEq,       learnToggle,     2 },   // >= 64 : EQ on
         { "mode",    "Mode",             ccMode,     learnSelector,   3 },   // 0-42 SDT-2, 43-84 Laerm, 85-127 SDT-1
-        { "boostOn", "Boost footswitch", ccBoostFs,  learnFootswitch, 0 },
+        { "boostOn", "Boost", ccBoostFs,  learnFootswitch, 0 },
         { "active",  "Bypass",           ccBypassFs, learnFootswitch, 0 },
     };
     return defs[jlimit (0, numLearn - 1, i)];
@@ -180,7 +180,7 @@ float DoornAudioProcessor::mapCC (int k, float raw01)
 
 void DoornAudioProcessor::handleMidi (MidiBuffer& midi, int numSamples)
 {
-    const bool latching = raw ("midiFsMode") < 0.5f;
+    const bool latching = true;                     // footswitchs MIDI : 127 = on / 0 = off (menu final)
 
     for (const auto meta : midi)
     {
@@ -264,12 +264,6 @@ void DoornAudioProcessor::handleMidi (MidiBuffer& midi, int numSamples)
             {
                 lastMidiCC = cc; lastMidiValue = v; ++midiCounter;
             }
-        }
-        else if (m.isProgramChange())
-        {
-            const int pc = m.getProgramChangeNumber();
-            if (pc < getNumFactoryPresets()) { pendingPreset = pc; triggerAsyncUpdate(); }
-            lastMidiProgram = pc; lastMidiCC = -2; ++midiCounter;
         }
     }
     midi.clear();
