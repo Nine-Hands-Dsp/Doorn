@@ -10,9 +10,9 @@
         995
       ],
       "x": 240,
-      "y": 902,
+      "y": 904,
       "w": 174,
-      "h": 211,
+      "h": 207,
       "states": {
         "up": "sprites/switch_left_up.png",
         "mid": "sprites/switch_left_mid.png",
@@ -25,9 +25,9 @@
         995
       ],
       "x": 858,
-      "y": 902,
+      "y": 904,
       "w": 173,
-      "h": 211,
+      "h": 207,
       "states": {
         "up": "sprites/switch_right_up.png",
         "mid": "sprites/switch_right_mid.png",
@@ -42,12 +42,12 @@
         265
       ],
       "diameter": 190,
-      "sprite_size": 200,
-      "x": 209,
-      "y": 165,
+      "sprite_size": 201,
+      "x": 208,
+      "y": 164,
       "pivot": [
-        100,
-        100
+        100.5,
+        100.5
       ],
       "layers": [
         "sprites/knob_center_fixed_190px.png",
@@ -71,12 +71,12 @@
         265
       ],
       "diameter": 190,
-      "sprite_size": 200,
-      "x": 826,
-      "y": 165,
+      "sprite_size": 201,
+      "x": 825,
+      "y": 164,
       "pivot": [
-        100,
-        100
+        100.5,
+        100.5
       ],
       "layers": [
         "sprites/knob_center_fixed_190px.png",
@@ -100,12 +100,12 @@
         650
       ],
       "diameter": 190,
-      "sprite_size": 200,
-      "x": 209,
-      "y": 550,
+      "sprite_size": 201,
+      "x": 208,
+      "y": 549,
       "pivot": [
-        100,
-        100
+        100.5,
+        100.5
       ],
       "layers": [
         "sprites/knob_center_fixed_190px.png",
@@ -129,12 +129,12 @@
         650
       ],
       "diameter": 190,
-      "sprite_size": 200,
-      "x": 518,
-      "y": 550,
+      "sprite_size": 201,
+      "x": 517,
+      "y": 549,
       "pivot": [
-        100,
-        100
+        100.5,
+        100.5
       ],
       "layers": [
         "sprites/knob_center_fixed_190px.png",
@@ -158,12 +158,12 @@
         650
       ],
       "diameter": 190,
-      "sprite_size": 200,
-      "x": 826,
-      "y": 550,
+      "sprite_size": 201,
+      "x": 825,
+      "y": 549,
       "pivot": [
-        100,
-        100
+        100.5,
+        100.5
       ],
       "layers": [
         "sprites/knob_center_fixed_190px.png",
@@ -183,30 +183,30 @@
     },
     "boost": {
       "center": [
-        618,
-        265
+        617.5,
+        264.5
       ],
       "diameter": 100,
-      "sprite_size": 108,
-      "x": 564,
-      "y": 211,
+      "sprite_size": 109,
+      "x": 563,
+      "y": 210,
       "pivot": [
-        54,
-        54
+        54.5,
+        54.5
       ],
       "off": [
         "sprites/boost_center_off_100px.png",
-        "sprites/boost_rotating_off_100px.png",
+        "sprites/boost_rotating_baked_off_100px.png",
         "sprites/boost_reflect_static_100px.png"
       ],
       "on": [
         "sprites/boost_center_on_100px.png",
-        "sprites/boost_rotating_on_100px.png",
+        "sprites/boost_rotating_baked_on_100px.png",
         "sprites/boost_reflect_static_100px.png"
       ],
       "layer_roles": [
         "fixed",
-        "rotating (rotate around pivot)",
+        "rotating (rotate around pivot) - OPAQUE (baked)",
         "static, drawn on top"
       ],
       "rotation_deg": {
@@ -219,7 +219,7 @@
         "size": 280,
         "x": 478,
         "y": 125,
-        "note": "draw under the knob, only when boost is ON (boost footswitch)"
+        "note": "draw under the knob, only when boost is ON (boost footswitch); softer falloff from the knob edge (v025), same size and opacity as v024"
       }
     }
   },
@@ -255,6 +255,7 @@
       "note": "right; toggles bottom LED"
     }
   },
+  "pivot_note": "Pivot = exact centre of each rotating sprite: (w/2,h/2) in continuous pixel-edge coordinates (201x201 -> 100.5,100.5 ; boost 109x109 -> 54.5,54.5), or (w-1)/2 if your API uses pixel-centre indices.",
   "screen": {
     "x": 308.75,
     "y": 1170.5,

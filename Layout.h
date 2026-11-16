@@ -1,4 +1,4 @@
-// genere par tools/layout_from_manifest.py a partir de gui/manifest.json (design v018) - ne pas modifier a la main
+// genere par tools/layout_from_manifest.py a partir de gui/manifest.json (design v030) - ne pas modifier a la main
 // repere 617.5 x 900.0 unites = image 1235 x 1800 px / 2
 #pragma once
 #include <juce_graphics/juce_graphics.h>
@@ -6,12 +6,12 @@ namespace layout
 {
     constexpr float frameW = 617.50f, frameH = 900.00f;
     // sprites des potards (ordre : gain, boost, level, treble, mids, bass) ; diametre visible = 95 % du sprite (190 / 200, 100 / 108)
-    const juce::Rectangle<float> knobRect[6] = { { 104.50f, 82.50f, 100.00f, 100.00f }, { 282.00f, 105.50f, 54.00f, 54.00f }, { 413.00f, 82.50f, 100.00f, 100.00f }, { 104.50f, 275.00f, 100.00f, 100.00f }, { 259.00f, 275.00f, 100.00f, 100.00f }, { 413.00f, 275.00f, 100.00f, 100.00f } };
-    const float knobDiamRatio[6] = { 0.95f, 0.9259f, 0.95f, 0.95f, 0.95f, 0.95f };
+    const juce::Rectangle<float> knobRect[6] = { { 104.00f, 82.00f, 100.50f, 100.50f }, { 281.50f, 105.00f, 54.50f, 54.50f }, { 412.50f, 82.00f, 100.50f, 100.50f }, { 104.00f, 274.50f, 100.50f, 100.50f }, { 258.50f, 274.50f, 100.50f, 100.50f }, { 412.50f, 274.50f, 100.50f, 100.50f } };
+    const float knobDiamRatio[6] = { 0.95f, 0.9174f, 0.95f, 0.95f, 0.95f, 0.95f };
     const juce::Rectangle<float> boostGlowRect = { 239.00f, 62.50f, 140.00f, 140.00f };
     // inverseurs : sprites 174 x 210 px (meme cadrage pour les 3 positions), pivot du levier
-    const juce::Rectangle<float> eqRect = { 120.00f, 451.00f, 87.00f, 105.50f }, modeRect = { 429.00f, 451.00f, 86.50f, 105.50f };
-    const float switchPivotY = 0.4408f;   // hauteur relative du pivot dans le sprite
+    const juce::Rectangle<float> eqRect = { 120.00f, 452.00f, 87.00f, 103.50f }, modeRect = { 429.00f, 452.00f, 86.50f, 103.50f };
+    const float switchPivotY = 0.4396f;   // hauteur relative du pivot dans le sprite
     const juce::Rectangle<float> ledRect = { 264.00f, 617.50f, 90.00f, 90.00f };
     const juce::Point<float> boostFsPos = { 177.50f, 782.50f }, bypassFsPos = { 440.00f, 782.50f };
     const float footR = 60.00f;

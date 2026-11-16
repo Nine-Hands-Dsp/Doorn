@@ -4,7 +4,7 @@
 #include "NineHandsGlow.h"
 
 // v4.1.2 / v4.1.3 : halos de la LED et du potard BOOST a 50 % de ceux du design (demande de l'utilisateur) ; le reglage Glow s'applique par-dessus
-static constexpr float ledHaloScale = 0.5f;
+static constexpr float ledHaloScale = 1.0f;   // v4.2 : halos deja reduits dans les sprites du design v030 (pack de l'utilisateur)
 
 using namespace juce;
 
@@ -46,8 +46,8 @@ namespace
 //==============================================================================
 bool DoornKnob::hitTest (int x, int y)
 {
-    const auto c = getLocalBounds().toFloat().getCentre();
-    return c.getDistanceFrom ({ (float) x, (float) y }) <= (float) getWidth() * 0.5f * diamRatio;
+    const auto r = spriteArea.isEmpty() ? getLocalBounds().toFloat() : spriteArea;
+    return r.getCentre().getDistanceFrom ({ (float) x, (float) y }) <= r.getWidth() * 0.5f * diamRatio;
 }
 
 void DoornKnob::paint (Graphics& g)
@@ -62,9 +62,14 @@ void DoornKnob::paint (Graphics& g)
 
 void DoornKnob::rebuild (float sc)
 {
-    cacheSc = sc; cacheW = getWidth(); cacheH = getHeight();
-    const int px = roundToInt ((float) jmin (getWidth(), getHeight()) * sc);
-    if (px <= 0 || img == nullptr) return;
+    cacheSc = sc; cacheW = getWidth(); cacheH = getHeight(); cacheArea = spriteArea;
+    // v4.2 (design v030, sprites de taille impaire 201 / 109 px) : le sprite est pose a sa place exacte dans le
+    // composant (bornes entieres qui le contiennent) ; a 100 % de l'image (1800 px) : copie pixel a pixel, sans reechantillonnage
+    const auto area = spriteArea.isEmpty() ? getLocalBounds().toFloat() : spriteArea;
+    const int px = roundToInt (area.getWidth() * sc);
+    spriteOx = roundToInt (area.getX() * sc); spriteOy = roundToInt (area.getY() * sc);
+    const int fw = roundToInt ((float) getWidth() * sc), fh = roundToInt ((float) getHeight() * sc);
+    if (px <= 0 || fw <= 0 || fh <= 0 || img == nullptr) return;
     // calques a la taille physique, une fois (jamais d'agrandissement : 200 px -> taille affichee, toujours plus petite)
     auto fit = [px] (const Image& src) -> Image
     {
@@ -80,15 +85,15 @@ void DoornKnob::rebuild (float sc)
     {
         cCentre = fit (img->centre); cRot = fit (img->rotating); cReflect = fit (img->reflect);
     }
-    frame   = Image (Image::ARGB, px, px, true);
-    scratch = Image (Image::ARGB, px, px, true);
+    frame   = Image (Image::ARGB, fw, fh, true);
+    scratch = Image (Image::ARGB, fw, fh, true);
     drawnAngle = 1.0e9f;
 }
 
 void DoornKnob::tick (float sc)
 {
     if (img == nullptr) return;
-    if (std::abs (sc - cacheSc) > 0.01f || getWidth() != cacheW || getHeight() != cacheH) rebuild (sc);
+    if (std::abs (sc - cacheSc) > 0.01f || getWidth() != cacheW || getHeight() != cacheH || spriteArea != cacheArea) rebuild (sc);
     if (! frame.isValid()) return;
 
     const float a = startAngle + (float) valueToProportionOfLength (getValue()) * (endAngle - startAngle);
@@ -108,7 +113,8 @@ void DoornKnob::tick (float sc)
 
 void DoornKnob::render (float a)
 {
-    const float px = (float) frame.getWidth();
+    const float px = (float) cCentre.getWidth();
+    const float ox = (float) spriteOx, oy = (float) spriteOy;
     // BOOST : sprites ON ou OFF selon l'etat (pas de fondu) ; centre fixe, seule la couronne + ligne tourne
     const bool on = isMini && lit >= 0.5f;
     const Image* centre = on ? &cCentreOn : &cCentre;
@@ -117,8 +123,9 @@ void DoornKnob::render (float a)
     frame.clear (frame.getBounds());
     Graphics g (frame);
     g.setImageResamplingQuality (Graphics::highResamplingQuality);
-    if (centre->isValid()) g.drawImageAt (*centre, 0, 0);                // centre fixe
-    auto at = [px] (float ang) { return AffineTransform::rotation (ang, px * 0.5f, px * 0.5f); };
+    if (centre->isValid()) g.drawImageAt (*centre, spriteOx, spriteOy);  // centre fixe
+    // pivot = centre exact du sprite (w/2, h/2 en coordonnees de bord de pixel : 100,5 / 54,5 a 100 %)
+    auto at = [px, ox, oy] (float ang) { return AffineTransform::translation (ox, oy).rotated (ang, ox + px * 0.5f, oy + px * 0.5f); };
     if (rot->isValid())
     {
         if (blurSpan <= 0.0f) g.drawImageTransformed (*rot, at (a));    // couronne + fleche, nettes a l'arret
@@ -168,7 +175,7 @@ void DoornKnob::render (float a)
             g.drawImageAt (scratch, 0, 0);
         }
     }
-    if (cReflect.isValid()) g.drawImageAt (cReflect, 0, 0);              // reflet fixe par-dessus
+    if (cReflect.isValid()) g.drawImageAt (cReflect, spriteOx, spriteOy);  // reflet fixe par-dessus
 }
 
 //==============================================================================
@@ -475,7 +482,11 @@ void DoornAudioProcessorEditor::resized()
 {
     // anti-gel : jamais de setSize ici (les limites du constrainer suffisent)
     for (int i = 0; i < DoornAudioProcessor::numKnobs; ++i)
-        knobs[i].setBounds (scaled (layout::knobRect[i]));
+    {
+        const auto b = scaled (layout::knobRect[i]);
+        knobs[i].setBounds (b);
+        knobs[i].spriteArea = layout::knobRect[i].transformedBy (AffineTransform::scale (unitScale())) - b.getPosition().toFloat();
+    }
     eqSwitch.setBounds (scaled (layout::eqRect));
     modeSwitch.setBounds (scaled (layout::modeRect));
     auto fs = [] (Point<float> c) { return Rectangle<float> (layout::footR * 2.0f, layout::footR * 2.0f).withCentre (c); };
