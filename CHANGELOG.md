@@ -1,7 +1,7 @@
 # Doorn - historique des modifications
 
 ## 4.8.2 (18 déc. 2026)
-- Demande : « applique toutes tes recommandations » (comparatif GitHub / NAS du 18 déc.).
+- Fusion des versions GitHub et NAS.
 - Potard GAIN : même courbe qu'avant au-dessus de 10 % de la course (presets et réglages habituels inchangés) ; sous 10 %, le gain monte en douceur (8 dB à 0, 31 dB à 5 %, 46 dB à 10 %) au lieu de passer de 8 à 40 dB dans les 5 premiers %.
 - Voie fuzz parallèle (mélangée à 0 depuis la 4.8) : plus calculée, moins de calcul pour le même son.
 
