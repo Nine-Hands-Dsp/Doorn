@@ -547,6 +547,7 @@ namespace doorn
 #endif
                 // v2.0 grain stoner : couche fuzz en parallele (deux ecretages en cascade, asymetriques :
                 // harmoniques paires, grain « baveux » chaud), filtree en bande (pas de grave qui bave, pas de grésillement)
+                if constexpr (DOORN_FUZZ_MIX > 0.0f)            // v4.8.2 : voie fuzz calculee seulement si elle est melangee
                 {
                     float fz = fzHP.hp (s) * g2 * 2.2f + 0.12f;
 #if DOORN_ADAA
@@ -631,7 +632,14 @@ namespace doorn
         static float gainDb (float knob)
         {
             const float g = clampf (knob / 10.0f, 0.0f, 1.0f);
-            return DOORN_G0 + DOORN_G1 * std::pow (g, DOORN_GEXP);   // v1.3 : beaucoup de gain des le debut de la course
+            // v4.8.2 : meme courbe qu'avant au-dessus de 10 % de la course (presets inchanges) ; sous 10 %, depart
+            // en douceur (raccord d'Hermite, meme valeur et meme pente a 10 %) au lieu de 8 -> 40 dB sur les 5 premiers %
+            constexpr float gk = 0.1f;
+            if (g >= gk) return DOORN_G0 + DOORN_G1 * std::pow (g, DOORN_GEXP);
+            const float p1 = std::pow (gk, DOORN_GEXP), m1 = DOORN_GEXP * p1;   // valeur et pente (en unites de t) a 10 %
+            const float m0 = 0.6f, t = g / gk, t2 = t * t, t3 = t2 * t;
+            const float f = (t3 - 2.0f * t2 + t) * m0 + (-2.0f * t3 + 3.0f * t2) * p1 + (t3 - t2) * m1;
+            return DOORN_G0 + DOORN_G1 * f;
         }
         // v4.5 : correction de volume des modes (dB) selon le gain total ; reference = SDT-2
         static float modeLevelComp (int mode, float totalDb)
