@@ -20,6 +20,8 @@
 //          plus de sustain, attaque resserree (passe-haut d'entree remonte).
 //==============================================================================
 
+// v4.4 : son plus propre, plus defini et plus puissant (moins compresse) : gain moins pousse, distorsion mordante,
+//        fuzz juste en appoint de corps, mediums moins creuses, aigus de definition rouverts, sortie +3 dB.
 #include <cmath>
 #include <vector>
 #include <algorithm>
@@ -65,16 +67,16 @@
  #define DOORN_MIDPUSH_DB 0.0    // v2.11 : poussee 900 Hz retiree (absente de la vraie Thorn)
 #endif
 #ifndef DOORN_HIMID_DB
- #define DOORN_HIMID_DB 1.5
+ #define DOORN_HIMID_DB 4.0    // v4.5 : plus de mordant (2,3 kHz)
 #endif
 #ifndef DOORN_FIZZ_HZ
- #define DOORN_FIZZ_HZ 9000.0
+ #define DOORN_FIZZ_HZ 10500.0    // v4.4 : sortie plus ouverte
 #endif
 #ifndef DOORN_PRELP2
- #define DOORN_PRELP2 7000.0
+ #define DOORN_PRELP2 9000.0    // v4.4 : idem
 #endif
 #ifndef DOORN_PRELP
- #define DOORN_PRELP 5000.0
+ #define DOORN_PRELP 6500.0    // v4.4 : aigus avant ecretage moins coupes : definition
 #endif
 #ifndef DOORN_FZLP
  #define DOORN_FZLP 7500.0
@@ -92,7 +94,7 @@
  #define DOORN_AIR_DB 0.0
 #endif
 #ifndef DOORN_EDGE_DB
- #define DOORN_EDGE_DB 0.0
+ #define DOORN_EDGE_DB 4.0    // v4.5 : plus de mordant (3,4 kHz avant ecretage)
 #endif
 #ifndef DOORN_SCOOP_HZ
  #define DOORN_SCOOP_HZ 420.0
@@ -113,16 +115,16 @@
  #define DOORN_LP_SCALE 1.35
 #endif
 #ifndef DOORN_HP_MUL
- #define DOORN_HP_MUL 1.8f
+ #define DOORN_HP_MUL 2.1f    // v4.6 : coupe-bas avant ecretage plus haut : attaque nette, pas de bave
 #endif
 #ifndef DOORN_POSTBASS
- #define DOORN_POSTBASS 7.0
+ #define DOORN_POSTBASS 5.0    // v4.6 : grave de sortie un peu moins gonfle
 #endif
 #ifndef DOORN_BITE_DB
  #define DOORN_BITE_DB 5.0
 #endif
 #ifndef DOORN_INTER_HZ
- #define DOORN_INTER_HZ 180.0
+ #define DOORN_INTER_HZ 260.0    // v4.6 : liaison entre etages plus serree : graves nets dans la 2e saturation
 #endif
 #ifndef DOORN_MUD_DB
  #define DOORN_MUD_DB -3.0
@@ -134,10 +136,10 @@
  #define DOORN_LOWMID_HZ 320.0
 #endif
 #ifndef DOORN_FUZZ_MIX
- #define DOORN_FUZZ_MIX 0.33f     // v2.15 : fuzz legere, juste pour la texture (~13 % du son au lieu de ~46 %)
+ #define DOORN_FUZZ_MIX 0.0f    // v4.8 : plus de couche fuzz en parallele (deux saturations sommees = dephasages, effet « chorus ») : la pointe de fuzz vient de l'asymetrie de l'etage 1, en serie
 #endif
 #ifndef DOORN_DIST_KEEP
- #define DOORN_DIST_KEEP 0.90f     // v2.15 : les diodes portent la saturation, meme niveau qu'avant
+ #define DOORN_DIST_KEEP 1.0f    // v4.4 : la distorsion (diodes) porte le son
 #endif
 #ifndef DOORN_FAT_DB
  #define DOORN_FAT_DB 4.0
@@ -146,19 +148,19 @@
  #define DOORN_FAT_HZ 220.0
 #endif
 #ifndef DOORN_G0
- #define DOORN_G0 26.0f
+ #define DOORN_G0 8.0f    // v4.5 : course facon ampli a lampes : au minimum un crunch au bord de la saturation
 #endif
 #ifndef DOORN_G1
- #define DOORN_G1 46.0f
+ #define DOORN_G1 72.0f    // v4.6 : gain maxi ~80 dB
 #endif
 #ifndef DOORN_GEXP
- #define DOORN_GEXP 0.50f
+ #define DOORN_GEXP 0.28f    // v4.6 : a 50 % presque le gain du maximum de la 4.5 (~67 dB), crunch seulement tout en bas
 #endif
 
 // v2.11 : voix calee sur la video (Dirty Demos) :
 // egaliseur fixe apres l'ecretage, gains obtenus par moindres carres sur le spectre moyen de la vraie Thorn
 #ifndef DOORN_VEQ
- #define DOORN_VEQ 0.5, 3.0, -1.2, -5.5, -3.4, 1.4, 2.4, 3.0   // v2.14 : recale avec les ecreteurs anti-repliement
+ #define DOORN_VEQ 0.0, 2.0, 0.0, -2.0, -1.0, 1.5, 2.5, 3.0    // v4.4 : mediums beaucoup moins creuses (700 Hz -2 au lieu de -5,5) : puissance
 #endif
 #ifndef DOORN_TREB_K
  #define DOORN_TREB_K 2.0
@@ -188,10 +190,10 @@
  #define DOORN_VF_K 1.0f
 #endif
 #ifndef DOORN_DYN_BASS
- #define DOORN_DYN_BASS 1.0f
+ #define DOORN_DYN_BASS 0.0f    // v4.8 : idem pour le grave
 #endif
 #ifndef DOORN_DYN_OUT
- #define DOORN_DYN_OUT 1.0f
+ #define DOORN_DYN_OUT 0.0f    // v4.8 : plus de volume qui suit l'enveloppe (modulation artificielle) : comportement d'une vraie pedale
 #endif
 #ifndef DOORN_PRES_K
  #define DOORN_PRES_K 0.0     // v2.14 : bosse fixe de presence 2,9 kHz retiree (zone sifflante, absente de la vraie Thorn)
@@ -505,7 +507,7 @@ namespace doorn
         }
 
         // un echantillon ; g1 / g2 : gains des deux etages, eqMix : 0 = EQ retire, 1 = EQ actif
-        inline float process (float x, const ModeVoice& v, float g1, float g2, float eqMix) noexcept
+        inline float process (float x, const ModeVoice& v, float g1, float g2, float eqMix, float fuzzW = 1.0f) noexcept
         {
             x = dcIn.hp (x);
             // suivi du niveau de jeu (avant la distorsion) pour des basses qui suivent l'attaque
@@ -521,7 +523,7 @@ namespace doorn
             for (int i = 0; i < Oversampler4::factor; ++i)
             {
                 // etage 1 : gain + rails (pompe de charge ~18 V -> marge, coude doux), biais leger
-                float s = up[i] * g1 + v.bias * 0.25f;
+                float s = up[i] * g1 + v.bias * 0.60f;   // v4.8 : asymetrie plus marquee (harmoniques paires, « corps » fuzz) dans le meme chemin
                 s = s * 0.90f;                                   // rails a ~18 V : l'etage 1 reste propre plus longtemps
 #if DOORN_ADAA
                 s = nl1.process (s, 1.6f, 1.6f);
@@ -556,7 +558,7 @@ namespace doorn
 #endif
                     fz = fzLP.lp (fz);
                     // v2.3 : plus de fuzz, un peu moins de distorsion (la couche diodes est attenuee, la fuzz passe devant)
-                    t = DOORN_DIST_KEEP * t + DOORN_FUZZ_MIX * v.vfPos * fz;
+                    t = DOORN_DIST_KEEP * t + DOORN_FUZZ_MIX * fuzzW * v.vfPos * fz;   // v4.5 : la fuzz n'arrive qu'avec le gain (pas de bourdonnement sur un son crunch)
                 }
                 t = post2.process (post1.process (t));
                 up[i] = t;
@@ -611,12 +613,12 @@ namespace doorn
             first = true;
             counter = 0;
             // noise gate : detection sur l'entree (sans le grave du ronflement secteur), avance sur le trajet traite
-            gateDetHP.highpass (sr, 110.0, 0.707);
+            gateDetHP.highpass (sr, 70.0, 0.707);    // v4.7 : 110 -> 70 Hz, le palm mute sur les cordes graves est bien detecte
             gateEnv = 0.0f; gateGain = 1.0f; gateOpen = true; gateHold = 0;
             gateRelEnv = (float) std::exp (-1.0 / (0.030 * sr));    // detection : retombee 30 ms
             gateAtt    = (float) (1.0 - std::exp (-1.0 / (0.0008 * sr)));  // ouverture 0,8 ms
-            gateRel    = (float) (1.0 - std::exp (-1.0 / (0.120 * sr)));   // fermeture 120 ms (queue naturelle)
-            gateHoldLen = (int) (0.060 * sr);                                // maintien 60 ms
+            gateRel    = (float) (1.0 - std::exp (-1.0 / (0.250 * sr)));   // v4.7 : fermeture 250 ms (queue naturelle, plus de coupure du palm mute)
+            gateHoldLen = (int) (0.150 * sr);                                // v4.7 : maintien 150 ms
             std::memset (dryLine, 0, sizeof (dryLine));
             dryPos = 0;
             dryDelay = latencyInt();
@@ -630,6 +632,19 @@ namespace doorn
         {
             const float g = clampf (knob / 10.0f, 0.0f, 1.0f);
             return DOORN_G0 + DOORN_G1 * std::pow (g, DOORN_GEXP);   // v1.3 : beaucoup de gain des le debut de la course
+        }
+        // v4.5 : correction de volume des modes (dB) selon le gain total ; reference = SDT-2
+        static float modeLevelComp (int mode, float totalDb)
+        {
+            static constexpr float gx[6]    = { 8.0f, 35.8f, 50.2f, 61.8f, 72.0f, 80.0f };
+            static constexpr float laerm[6] = { 9.3f, 4.1f, 2.6f, 1.6f, 0.7f, 0.4f };
+            static constexpr float sdt1[6]  = { 4.0f, 1.7f, 1.4f, 1.0f, 0.5f, 0.3f };
+            if (mode == 0) return 0.0f;
+            const float* t = mode == 1 ? laerm : sdt1;
+            if (totalDb <= gx[0]) return t[0];
+            for (int i = 1; i < 6; ++i)
+                if (totalDb <= gx[i]) { const float u = (totalDb - gx[i - 1]) / (gx[i] - gx[i - 1]); return t[i - 1] + u * (t[i] - t[i - 1]); }
+            return t[5];
         }
         static float boostDb (float knob) { return 20.0f * clampf (knob / 10.0f, 0.0f, 1.0f); }   // v1.9 : 0 a +20 dB
         static float eqDb (float knob, float range) { return (clampf (knob, 0.0f, 10.0f) - 5.0f) / 5.0f * range; }
@@ -683,9 +698,17 @@ namespace doorn
                 // repartition du gain total sur les deux etages
                 const float totalDb = gainDb (gn) + boostDb (bo) * bon + cv.gainOffsetDb;
                 const float g1 = dbToGain (std::min (totalDb, 30.0f) * 0.85f - 2.0f);
-                const float g2 = dbToGain (std::max (0.0f, totalDb - 30.0f) + 3.0f) * 0.6f;
+                const float g2 = dbToGain (std::max (0.0f, totalDb - 30.0f) + 9.0f) * 0.6f;   // v4.7 : +6 dB dans l'etage de distorsion (diodes)
                 // v1.9 boost : +0 a +4 dB de niveau en plus (comme un vrai boost devant un etage deja sature)
-                const float out = dbToGain (levelDb (lv) + mk + outTrim + DOORN_BOOST_LVL * bon * clampf (bo / 10.0f, 0.0f, 1.0f)) * sMode.s2;
+                // v4.5 : poids de la fuzz selon le gain total (0 en crunch, plein a partir de ~45 dB)
+                const float fzw = clampf ((totalDb - 22.0f) / 23.0f, 0.0f, 1.0f);
+                const float fuzzW = fzw * fzw * (3.0f - 2.0f * fzw);
+                // v4.5 : au bas de la course le niveau baisse moins (+0,4 dB par dB de gain sous 40 dB)
+                const float lowComp = 0.4f * std::max (0.0f, 40.0f - totalDb);
+                // v4.5 : meme volume dans les 3 positions SDT-2 / Laerm / SDT-1, quel que soit le gain
+                // (ecart mesure sur une guitare, compense selon le gain total)
+                const float modeComp = modeLevelComp (curMode, totalDb);
+                const float out = dbToGain (levelDb (lv) + mk + outTrim + lowComp + modeComp + DOORN_BOOST_LVL * bon * clampf (bo / 10.0f, 0.0f, 1.0f)) * sMode.s2;
 
                 // v2.6 noise gate : la detection voit l'entree 32 echantillons avant la sortie traitee
                 // (latence du sur-echantillonnage) : l'attaque des notes n'est jamais mangee
@@ -695,8 +718,8 @@ namespace doorn
                     const float mono = nCh > 1 ? 0.5f * (io[0][i] + io[1][i]) : io[0][i];
                     const float d = std::abs ((float) gateDetHP.process (mono));
                     gateEnv = std::max (d, gateEnv * gateRelEnv);
-                    static const float openDb[4] = { -200.0f, -72.0f, -64.0f, -54.0f };
-                    const float thrOpen = dbToGain (openDb[std::min (3, p.gate)]), thrClose = thrOpen * 0.5f;   // hysteresis 6 dB
+                    static const float openDb[4] = { -200.0f, -78.0f, -70.0f, -60.0f };   // v4.7 : seuils 6 dB plus bas : le sustain n'est plus coupe
+                    const float thrOpen = dbToGain (openDb[std::min (3, p.gate)]), thrClose = thrOpen * 0.316f;   // v4.8 : hysteresis 10 dB (le gate ne papillonne plus sur une note qui s'eteint)
                     if (gateEnv > thrOpen)       { gateOpen = true; gateHold = gateHoldLen; }
                     else if (gateEnv < thrClose) { if (gateHold > 0) --gateHold; else gateOpen = false; }
                     const float tg = gateOpen ? 1.0f : 0.0f;
@@ -708,7 +731,7 @@ namespace doorn
                 for (int c = 0; c < nCh; ++c)
                 {
                     const float x = io[c][i];
-                    const float wet = ch[c].process (x, cv, g1, g2, eqm) * out * gg;
+                    const float wet = ch[c].process (x, cv, g1, g2, eqm, fuzzW) * out * gg;
                     // signal direct retarde de la latence du sur-echantillonnage (bypass aligne, compensation du DAW)
                     float* dl = dryLine[c];
                     dl[dryPos] = x;
@@ -726,7 +749,7 @@ namespace doorn
         bool  gateOpen = true; int gateHold = 0, gateHoldLen = 2880;
         Biquad gateDetHP;
     public:
-        float outTrim = -3.9f;           // calibrage : SDT-1, gain 15 h, level midi ~ niveau d'une guitare DI
+        float outTrim = -0.9f;           // v4.4 : +3 dB (moins de gain dans l'ecretage, plus de puissance en sortie)           // calibrage : SDT-1, gain 15 h, level midi ~ niveau d'une guitare DI
         float lastBoostMix = 0.0f;
 
     private:

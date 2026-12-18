@@ -796,7 +796,8 @@ void DoornAudioProcessorEditor::showPresetMenu()
     NineHandsMenu::addHeader (m, menuLnf.f, NineHandsMenu::icoPreset, menuAccent, "Presets", buildPresetLine());
     m.addSectionHeader ("Factory presets");
     for (int i = 0; i < DoornAudioProcessor::getNumFactoryPresets(); ++i)
-        m.addItem (100 + i, String (i + 1) + ". " + DoornAudioProcessor::getFactoryPreset (i).name, true, proc.currentPreset.load() == i);
+        NineHandsMenu::addItem (m, 100 + i, String (i + 1) + ". " + DoornAudioProcessor::getFactoryPreset (i).name,   // point simple : jamais d'icone deduite du nom
+                                NineHandsMenu::icoDot, true, proc.currentPreset.load() == i);
     m.addSeparator();
     PopupMenu load, save;
     for (int slot = 1; slot <= 9; ++slot)
