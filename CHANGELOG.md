@@ -1,5 +1,8 @@
 # Doorn - historique des modifications
 
+## 4.8.3 (20 déc. 2026)
+- Nom de fabricant « Nine Hands DSP » au lieu de « NINE HANDS | DSP » : REAPER range désormais le plugin dans le dossier « Nine Hands DSP » (il coupait l'ancien nom au « | » et affichait « NINE HANDS »). Les projets existants retrouvent le plugin normalement.
+
 ## 4.8.2 (18 déc. 2026)
 - Fusion des versions GitHub et NAS.
 - Potard GAIN : même courbe qu'avant au-dessus de 10 % de la course (presets et réglages habituels inchangés) ; sous 10 %, le gain monte en douceur (8 dB à 0, 31 dB à 5 %, 46 dB à 10 %) au lieu de passer de 8 à 40 dB dans les 5 premiers %.
