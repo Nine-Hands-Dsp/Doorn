@@ -81,7 +81,7 @@ public:
 
     // ---- informations pour la fenetre ----
     std::atomic<int>   currentPreset { 0 };      // 0.. usine, puis userIndex / editedIndex de NineHandsPresets.h
-    NineHandsSize::OwnSize ownSize;          // taille choisie pour cette fenêtre, enregistrée avec le projet
+    NineHandsSize::OwnSize ownSize;          // taille choisie pour cette fenêtre, le temps de la session
     std::atomic<int>   presetCounter { 0 };      // incremente a chaque chargement de preset
     NineHandsPresets::Library presets { JucePlugin_Name, [this] (juce::XmlElement& x) { writePreset (x); }, [this] (const juce::XmlElement& x) { readPreset (x); },
                                         [this] { currentPreset = NineHandsPresets::userIndex; ++presetCounter; }, [] (NineHandsPresets::Library& l) { l.importSlots (l.appData().getChildFile ("Doorn").getChildFile ("UserPresets.xml")); } };
