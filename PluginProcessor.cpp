@@ -1,5 +1,4 @@
 #include "PluginProcessor.h"
-#include "NineHandsFolder.h"
 #include "PluginEditor.h"
 
 using namespace juce;
@@ -10,20 +9,20 @@ using namespace juce;
 static const DoornPreset factoryPresets[] =
 {
     //  nom                    gain boost level treb  mids  bass  eq mode boostOn
-    { "Signature Start",       7.5f, 7.5f, 7.5f, 8.0f, 3.75f, 7.5f, 1, 2, 0 },   // reglage de depart du test Guitar Pedal X
-    { "Wall of Thorns",        8.5f, 6.0f, 7.0f, 7.0f, 3.5f,  7.0f, 1, 2, 0 },
-    { "V4 EQ Bypass",          7.5f, 5.0f, 7.0f, 5.0f, 5.0f,  5.0f, 0, 2, 0 },   // EQ retire, comme Lennart dans V4
+    { "Signature Start",       7.5f, 7.5f, 7.5f, 8.0f, 3.75f, 7.5f, 1, 2, 0 },   // reglage de depart
+    { "Wall Of Doorn",         8.5f, 6.0f, 7.0f, 7.0f, 3.5f,  7.0f, 1, 2, 0 },
+    { "EQ Bypass",             7.5f, 5.0f, 7.0f, 5.0f, 5.0f,  5.0f, 0, 2, 0 },   // EQ retire du circuit
     { "Living Gate Saturation",8.0f, 5.0f, 8.0f, 7.0f, 6.0f,  6.0f, 1, 0, 0 },
     { "Laerm Open",            6.5f, 5.0f, 6.0f, 7.0f, 5.5f,  6.0f, 1, 1, 0 },
     { "Laerm Lead Boost",      7.0f, 8.0f, 6.0f, 6.5f, 7.0f,  5.0f, 1, 1, 1 },
-    { "Stampede Crunch",       3.0f, 5.0f, 7.5f, 6.0f, 6.0f,  5.0f, 1, 2, 0 },
+    { "Dry Crunch",            3.0f, 5.0f, 7.5f, 6.0f, 6.0f,  5.0f, 1, 2, 0 },
     { "Hardcore Bite",         9.5f, 4.0f, 6.5f, 7.5f, 6.5f,  4.5f, 1, 2, 0 },
     { "Sludge Sustain",        10.f, 5.0f, 7.0f, 5.0f, 2.5f,  9.0f, 1, 0, 1 },
-    // v2.11 : reglages releves dans la video Dirty Demos, sur lesquels la voix est calee
-    { "Thorn Reference",       3.8f, 2.0f, 6.0f, 6.5f, 5.0f,  8.0f, 1, 2, 0 },   // 0:08 - 0:36
-    { "Thorn Reference Boost", 3.8f, 2.0f, 6.0f, 6.5f, 5.0f,  8.0f, 1, 2, 1 },   // 0:39 - 0:55
-    { "Thorn Video Mids",      4.2f, 2.0f, 8.0f, 3.3f, 6.5f,  6.5f, 1, 2, 0 },   // 9:34 - 11:36
-    { "Thorn Video Mids Boost",3.3f, 2.0f, 7.5f, 3.5f, 6.5f,  6.5f, 1, 2, 1 },   // 5:16 - 8:19
+    // v2.11 : reglages de reference
+    { "Reference",             3.8f, 2.0f, 6.0f, 6.5f, 5.0f,  8.0f, 1, 2, 0 },
+    { "Reference Boost",       3.8f, 2.0f, 6.0f, 6.5f, 5.0f,  8.0f, 1, 2, 1 },
+    { "Dark Mids",             4.2f, 2.0f, 8.0f, 3.3f, 6.5f,  6.5f, 1, 2, 0 },
+    { "Dark Mids Boost",       3.3f, 2.0f, 7.5f, 3.5f, 6.5f,  6.5f, 1, 2, 1 },
 };
 
 int DoornAudioProcessor::getNumFactoryPresets() { return (int) std::size (factoryPresets); }
@@ -103,7 +102,7 @@ AudioProcessorValueTreeState::ParameterLayout DoornAudioProcessor::createLayout(
     p.push_back (std::make_unique<AudioParameterBool>   (ParameterID { "holdMomentary", 1 }, "Hold = Momentary", true));
     p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { "midiFsMode", 1 }, "MIDI Footswitch Mode",
                                                          StringArray { "Latching (127 / 0)", "Momentary (toggle)" }, 0));
-    // v2.6 noise gate integre (le grand gain de la Thorn fait monter le souffle et le ronflement quand on ne joue pas)
+    // v2.6 noise gate integre (le grand gain fait monter le souffle et le ronflement quand on ne joue pas)
     p.push_back (std::make_unique<AudioParameterChoice> (ParameterID { "gate", 1 }, "Noise Gate", gateNames(), 2));
     // v4.0 : le reglage Glow (clic droit) est commun a toutes les fenetres : settings.xml (NineHandsGlow.h), pas un parametre
     return { p.begin(), p.end() };
@@ -337,68 +336,31 @@ void DoornAudioProcessor::applyFactoryPreset (int index)
     setParamValue ("eq", (float) p.eq); setParamValue ("mode", (float) p.mode);
     setParamValue ("boostOn", (float) p.boostOn);
     currentPreset = jlimit (0, getNumFactoryPresets() - 1, index);
+    presets.noteFactory (currentPreset.load());
     ++presetCounter;
 }
 
-File DoornAudioProcessor::getUserPresetFile()
-{
-    return File::getSpecialLocation (File::userApplicationDataDirectory)
-             .getChildFile (nhd::folderName()).getChildFile ("Doorn").getChildFile ("UserPresets.xml");
-}
 
 static const char* presetIds[] = { "gain", "boost", "level", "treble", "mids", "bass", "eq", "mode", "boostOn" };
 
-bool DoornAudioProcessor::saveUserPreset (int slot)
+void DoornAudioProcessor::writePreset (juce::XmlElement& x) const
 {
-    if (slot < 1 || slot > 9) return false;
-    auto file = getUserPresetFile();
-    file.getParentDirectory().createDirectory();
-    std::unique_ptr<XmlElement> root;
-    if (file.existsAsFile()) root = XmlDocument::parse (file);
-    if (root == nullptr || ! root->hasTagName ("UserPresets")) root = std::make_unique<XmlElement> ("UserPresets");
-    for (auto* e = root->getFirstChildElement(); e != nullptr; e = e->getNextElement())
-        if (e->getIntAttribute ("slot") == slot) { root->removeChildElement (e, true); break; }
-    auto* e = root->createNewChildElement ("Preset");
-    e->setAttribute ("slot", slot);
-    for (auto* id : presetIds) e->setAttribute (id, (double) raw (id));
-    const bool ok = root->writeTo (file);
-    if (ok) { currentPreset = 100 + slot; ++presetCounter; }
-    return ok;
+    for (auto* id : presetIds) x.setAttribute (id, (double) raw (id));
 }
 
-bool DoornAudioProcessor::loadUserPreset (int slot)
+void DoornAudioProcessor::readPreset (const juce::XmlElement& x)
 {
-    const auto file = getUserPresetFile();
-    if (! file.existsAsFile()) return false;
-    auto root = XmlDocument::parse (file);
-    if (root == nullptr) return false;
-    for (auto* e = root->getFirstChildElement(); e != nullptr; e = e->getNextElement())
-        if (e->getIntAttribute ("slot") == slot)
-        {
-            for (auto* id : presetIds)
-                if (e->hasAttribute (id)) setParamValue (id, (float) e->getDoubleAttribute (id));
-            currentPreset = 100 + slot; ++presetCounter;
-            return true;
-        }
-    return false;
+    for (auto* id : presetIds)
+        if (x.hasAttribute (id)) setParamValue (id, (float) x.getDoubleAttribute (id));
 }
 
-bool DoornAudioProcessor::hasUserPreset (int slot) const
-{
-    const auto file = getUserPresetFile();
-    if (! file.existsAsFile()) return false;
-    if (auto root = XmlDocument::parse (file))
-        for (auto* e = root->getFirstChildElement(); e != nullptr; e = e->getNextElement())
-            if (e->getIntAttribute ("slot") == slot) return true;
-    return false;
-}
 
 //==============================================================================
 void DoornAudioProcessor::getStateInformation (MemoryBlock& dest)
 {
     auto state = apvts.copyState();
     state.setProperty ("currentPreset", currentPreset.load(), nullptr);
-    state.setProperty ("uiSize", uiSizeIdx.load(), nullptr);
+    presets.store (state);
     for (int i = 0; i < numLearn; ++i)
         state.setProperty (String ("cc_") + learnDef (i).id, ccMap[i].load(), nullptr);
     if (auto xml = state.createXml()) copyXmlToBinary (*xml, dest);
@@ -410,9 +372,7 @@ void DoornAudioProcessor::setStateInformation (const void* data, int size)
         if (xml->hasTagName (apvts.state.getType()))
         {
             auto state = ValueTree::fromXml (*xml);
-            currentPreset = (int) state.getProperty ("currentPreset", 0);
-            uiSizeIdx = jlimit (-1, 2, (int) state.getProperty ("uiSize", -1));
-            uiSizeIdx = -1;   // NINEHANDS_SIZE_SESSION : la fenetre rouvre a la taille par defaut du plugin (taille de l'instance gardee pendant la session seulement)
+            currentPreset = presets.restore (state, (int) state.getProperty ("currentPreset", 0));
             // assignations MIDI Learn (-1 = non assigne ; projet sans ces proprietes : rien d'assigne)
             // ancien projet dont la table est exactement l'ancienne table d'usine (CC 20 a 29) : jamais modifiee -> videe
             int loaded[numLearn];

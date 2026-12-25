@@ -9,7 +9,7 @@
 //==============================================================================
 // Doorn v4 : interface du design v018 de l'utilisateur (gui/, manifest.json, 1235 x 1800 px).
 // Potards en 3 calques (centre fixe, couronne + fleche qui tournent, reflet fixe par-dessus), au modele
-// des potards NINE HANDS | DSP : flou de mouvement sur tout ce qui tourne, image prete calculee par le timer
+// des potards NINE HANDS | DSP : tout tourne ensemble, toujours net, image prete calculee par le timer
 // (anti-gel v2 : paint() ne fait que la poser). Potard BOOST en verre depoli blanc (mini pack v018) : calques « off » / « on » echanges net par le footswitch BOOST.
 //==============================================================================
 struct KnobImages
@@ -31,19 +31,15 @@ public:
     void paint (juce::Graphics&) override;
     void tick (float physScale);         // appele par le timer de l'editeur (30 Hz)
 
-    // flou de mouvement (potards-nine-hands-dsp) : longueur = angle parcouru pendant l'image, retombee x0,6
-    static constexpr float blurMax = 0.6981f, blurStep = 0.05236f, blurDecay = 0.6f;   // 40 deg, 3 deg
-
 private:
     void rebuild (float sc);
     void render (float a);
-    juce::Image cCentre, cRot, cReflect, cCentreOn, cRotOn, frame, scratch;
-    std::vector<juce::uint32> accum;     // flou : somme exacte des positions (A, R, G, B premultiplies)
+    juce::Image cCentre, cRot, cReflect, cCentreOn, cRotOn, frame;
     float cacheSc = 0.0f;
     juce::Rectangle<float> cacheArea;
     int spriteOx = 0, spriteOy = 0;
     int cacheW = 0, cacheH = 0;
-    float lastAngle = 1.0e9f, blurSpan = 0.0f, blurDir = 1.0f, drawnAngle = 1.0e9f, drawnSpan = -1.0f, drawnLit = -1.0f;
+    float drawnAngle = 1.0e9f, drawnLit = -1.0f;
 };
 
 //==============================================================================
@@ -141,6 +137,7 @@ private:
     void handleMidiMenu (int r);
     void showPresetMenu();
     void stepPreset (int delta);
+    void say (const juce::String&);                         // message bref a la place du nom du preset
     void rebuildCaches (float scale = 0.0f);
     float physicalScale() const;
     float unitScale() const { return (float) getHeight() / baseH; }
@@ -169,6 +166,8 @@ private:
     juce::Typeface::Ptr regularFace, labelFace, boldFace;
     NineHandsMenu::MenuLnf menuLnf;        // menus clic droit au design d'Octopus
     NineHandsWindow::HostLock hostLock;    // fenetre du DAW : jamais sous 60 %, jamais au-dela de 150 %
+    NineHandsWindow::SizeKeeper sizeKeeper;
+    NineHandsPresets::Menus userPresets { proc.presets, *this, [this] (const juce::String& s) { say (s); } };
 
     DoornKnob knobs[DoornAudioProcessor::numKnobs];
     std::unique_ptr<juce::AudioProcessorValueTreeState::SliderAttachment> knobAtt[DoornAudioProcessor::numKnobs];

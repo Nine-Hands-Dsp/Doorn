@@ -5,11 +5,11 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include <atomic>
 #include "DoornDSP.h"
+#include "NineHandsPresets.h"
 
 //==============================================================================
-// DOORN (NINE HANDS | DSP) - reproduction de la distorsion Thorn
-// (signature Lennart Bossu / Amenra, d'apres la Providence Stampede SDT-1).
-// Voir README.md et DoornDSP.h.
+// DOORN (NINE HANDS | DSP) - distorsion a grand gain, trois caracteres au choix, boost et egaliseur debrayable.
+// Moteur audio : DoornDSP.h.
 //==============================================================================
 
 struct DoornPreset
@@ -54,10 +54,8 @@ public:
     void applyFactoryPreset (int index);
 
     // presets utilisateur 1 a 9
-    bool saveUserPreset (int slot);
-    bool loadUserPreset (int slot);
-    bool hasUserPreset (int slot) const;
-    static juce::File getUserPresetFile();
+    void writePreset (juce::XmlElement&) const;        // presets du dossier choisi (NineHandsPresets.h)
+    void readPreset (const juce::XmlElement&);
 
     void getStateInformation (juce::MemoryBlock&) override;
     void setStateInformation (const void*, int) override;
@@ -81,9 +79,11 @@ public:
     static juce::StringArray gateNames() { return { "Off", "Light", "Medium", "Strong" }; }
 
     // ---- informations pour la fenetre ----
-    std::atomic<int>   currentPreset { 0 };      // >= 0 usine, 100 + n utilisateur, -1 = modifie
-    std::atomic<int>   uiSizeIdx { -1 };         // taille de fenetre choisie au menu pour ce projet (-1 = taille par defaut)
+    std::atomic<int>   currentPreset { 0 };      // 0.. usine, puis userIndex / editedIndex de NineHandsPresets.h
+    std::atomic<int>   uiSizeIdx { -1 };         // taille de fenetre choisie au menu de cette instance (-1 = taille par defaut)
     std::atomic<int>   presetCounter { 0 };      // incremente a chaque chargement de preset
+    NineHandsPresets::Library presets { JucePlugin_Name, [this] (juce::XmlElement& x) { writePreset (x); }, [this] (const juce::XmlElement& x) { readPreset (x); },
+                                        [this] { currentPreset = NineHandsPresets::userIndex; ++presetCounter; }, [] (NineHandsPresets::Library& l) { l.importSlots (l.appData().getChildFile ("Doorn").getChildFile ("UserPresets.xml")); } };
     std::atomic<int>   lastMidiCC { -1 }, lastMidiValue { 0 }, lastMidiProgram { -1 }, midiCounter { 0 };
     std::atomic<float> outLevel { 0.0f };        // niveau de sortie (animation de la LED)
     std::atomic<float> boostShown { 0.0f };      // boost reellement engage (lisse)

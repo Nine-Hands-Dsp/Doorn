@@ -1,8 +1,7 @@
 #pragma once
 //==============================================================================
 // DOORN (NINE HANDS | DSP) - moteur audio, sans dependance JUCE (testable hors plugin).
-// Reproduction Thorn (signature Lennart Bossu / Amenra)
-// elle-meme derivee de la Providence Stampede SDT-1 :
+// Trajet du signal :
 //  IN -> buffer + passe-haut (serrage du grave, plus serre avec le BOOST)
 //     -> pre-accentuation des mediums (« singing midrange »)
 //     -> [sur-echantillonnage x4]
@@ -33,12 +32,11 @@
 // v2.14 : fin du grésillement sifflant : l'ecretage numerique repliait ses harmoniques au-dela de 96 kHz en sifflement
 //         inharmonique qui suit la note (mesure : -33 a -39 dB sous la note dans l'aigu). Ecreteurs a primitive (ADAA)
 //         en tangente hyperbolique (diodes / transistors, coude naturel, plus doux que l'ancien coude dur) : -52 a -68 dB.
-//         Voix recalee sur la video avec ces ecreteurs ; bosse fixe de presence 2,9 kHz retiree, plateau aigu -2,5 dB.
-// v2.11 : calage sur la video Dirty Demos (audio capture
-//         mesure en 1/3 d'octave, reglages releves image par image, comparaison a travers deux reponses de baffle 4x12 SM57) :
+//         Voix recalee avec ces ecreteurs ; bosse fixe de presence 2,9 kHz retiree, plateau aigu -2,5 dB.
+// v2.11 : voix recalee :
 //         voix fixe apres l'ecretage (moins de 400 Hz - 1,5 kHz, presence 2,2 kHz au lieu de 3,2 kHz, poussee 900 Hz retiree),
 //         MIDS centre a 750 Hz et +-5 dB, TREBLE doux autour de midi (shelf 4 kHz), BOOST sans poussee de mediums
-//         (+0,8 dB a 1,6 kHz au lieu de +4,5) et +1,5 dB de niveau au lieu de +4 : sur la vraie pedale le boost ajoute
+//         (+0,8 dB a 1,6 kHz au lieu de +4,5) et +1,5 dB de niveau au lieu de +4 : le boost ajoute
 //         du gain et resserre le grave sans changer la couleur.
 // v2.4 : TREBLE peut monter beaucoup plus (+21 dB et brillance 4,5 kHz).
 // v2.9 : un peu moins de fuzz : fuzz ~40 % / distorsion ~60 % dans le son (avant ~50 / 50), meme niveau.
@@ -61,10 +59,10 @@
 // (creux avant ecretage adouci, bosse de +4 dB a 320 Hz apres ecretage), sortie +3 dB.
 // v1.7 : graves / bas-mediums nets : le grave est retire AVANT l'ecretage (passe-haut x1,8, liaison entre etages a 180 Hz)
 // puis rendu APRES (pas d'intermodulation qui bave), mordant a 1,8 kHz avant l'ecretage pour un son tranche.
-// v1.6 : son metal / stoner de la Thorn : mordant du boost dans la voix de base, grave epais mais ferme,
+// v1.6 : son metal / stoner : mordant du boost dans la voix de base, grave epais mais ferme,
 // haut chaud, grain un peu fuzz ; dynamique de jeu rendue (anti-compression)
 #ifndef DOORN_MIDPUSH_DB
- #define DOORN_MIDPUSH_DB 0.0    // v2.11 : poussee 900 Hz retiree (absente de la vraie Thorn)
+ #define DOORN_MIDPUSH_DB 0.0    // v2.11 : poussee 900 Hz retiree 
 #endif
 #ifndef DOORN_HIMID_DB
  #define DOORN_HIMID_DB 4.0    // v4.5 : plus de mordant (2,3 kHz)
@@ -88,7 +86,7 @@
  #define DOORN_CLAR_DB 5.0
 #endif
 #ifndef DOORN_CLAR_HZ
- #define DOORN_CLAR_HZ 2200.0    // v2.11 : presence de la Thorn vers 2 - 2,5 kHz (et non 3,2 kHz)
+ #define DOORN_CLAR_HZ 2200.0    // v2.11 : presence vers 2 - 2,5 kHz (et non 3,2 kHz)
 #endif
 #ifndef DOORN_AIR_DB
  #define DOORN_AIR_DB 0.0
@@ -157,8 +155,8 @@
  #define DOORN_GEXP 0.28f    // v4.6 : a 50 % presque le gain du maximum de la 4.5 (~67 dB), crunch seulement tout en bas
 #endif
 
-// v2.11 : voix calee sur la video (Dirty Demos) :
-// egaliseur fixe apres l'ecretage, gains obtenus par moindres carres sur le spectre moyen de la vraie Thorn
+// v2.11 : voix de reference :
+// egaliseur fixe apres l'ecretage, gains obtenus par moindres carres sur un spectre moyen de reference
 #ifndef DOORN_VEQ
  #define DOORN_VEQ 0.0, 2.0, 0.0, -2.0, -1.0, 1.5, 2.5, 3.0    // v4.4 : mediums beaucoup moins creuses (700 Hz -2 au lieu de -5,5) : puissance
 #endif
@@ -193,10 +191,10 @@
  #define DOORN_DYN_BASS 0.0f    // v4.8 : idem pour le grave
 #endif
 #ifndef DOORN_DYN_OUT
- #define DOORN_DYN_OUT 0.0f    // v4.8 : plus de volume qui suit l'enveloppe (modulation artificielle) : comportement d'une vraie pedale
+ #define DOORN_DYN_OUT 0.0f    // v4.8 : plus de volume qui suit l'enveloppe (modulation artificielle) : comportement naturel
 #endif
 #ifndef DOORN_PRES_K
- #define DOORN_PRES_K 0.0     // v2.14 : bosse fixe de presence 2,9 kHz retiree (zone sifflante, absente de la vraie Thorn)
+ #define DOORN_PRES_K 0.0     // v2.14 : bosse fixe de presence 2,9 kHz retiree (zone sifflante)
 #endif
 #ifndef DOORN_OSF
  #define DOORN_OSF 4
@@ -424,7 +422,7 @@ namespace doorn
             // LAERM : plus ouvert, plus direct (seuil haut type LED)
             // v2.16 : volume aligne sur SDT-1 (les LED ecretent ~2 fois plus haut : il sortait ~4 dB plus fort)
             { 165.0f, 1300.0f, 0.60f, 4.0f, -1.5f,  0.70f, 0.60f, 5.5f, 0.0f, 10000.0f, 4.5f, 7000.0f, -1.0f, 3.0f, -5.9f, 0.05f },
-            // SDT-1 : la Stampede d'origine (silicium a la masse, mediums chantants)
+            // SDT-1 : voix d'origine (silicium a la masse, mediums chantants)
             { 185.0f, 1100.0f, 0.70f, 6.0f,   2.0f,  0.34f, 0.31f, 6.0f, 0.0f, 7800.0f,  5.5f, 5600.0f, -2.0f, 2.5f,  0.0f, 0.09f },
         };
         return v[std::min (2, std::max (0, m))];
@@ -479,12 +477,12 @@ namespace doorn
             outLow.peak (sr, 100.0, 0.8, v.lowShelfDb + DOORN_LOW_DB + 2.0 + DOORN_POSTBASS);   // grave epais facon stoner, mais ferme (bosse, pas de plateau)
             outSub.highpass (sr, 55.0, 0.7);
             outHigh.highShelf (sr, v.highShelfHz, v.highShelfDb + DOORN_HIGH_DB);
-            outScoop.peak (sr, DOORN_SCOOP_HZ, DOORN_SCOOP_Q, DOORN_SCOOP_DB);   // creux des mediums de la Thorn
+            outScoop.peak (sr, DOORN_SCOOP_HZ, DOORN_SCOOP_Q, DOORN_SCOOP_DB);   // creux des mediums
             outPres.peak (sr, 2900.0, 0.9, v.presenceDb * DOORN_PRES_K);
             // v2.1 voix stoner « medium / medium-aigu » (facon Orange / Sunn) : mediums en avant au lieu d'etre creuses
             outMidPush.peak (sr, 900.0, 0.8, DOORN_MIDPUSH_DB);
             outHiMid.peak (sr, 2300.0, 0.9, DOORN_HIMID_DB);
-            boostPres.peak (sr, 1600.0, 0.7, DOORN_BOOST_PRES * boostMix);   // v2.11 : la vraie Thorn ne pousse presque pas les mediums au boost   // v1.9 boost : mediums-aigus en avant (le son passe devant)
+            boostPres.peak (sr, 1600.0, 0.7, DOORN_BOOST_PRES * boostMix);   // v2.11 : presque pas de mediums en plus au boost   // v1.9 boost : mediums-aigus en avant (le son passe devant)
             preBite.peak (sr, 1800.0, 0.8, DOORN_BITE_DB);     // attaque / mordant avant l'ecretage
             // v1.9 : BASS = plateau 90 Hz + bosse de presence / punch vers 120 Hz (attaque du grave), apres l'ecretage :
             // le grave gagne du corps sans que la distorsion ne compresse davantage
@@ -493,7 +491,7 @@ namespace doorn
             {
                 const double xb = (double) bassDb, xt = (double) trebDb;
                 const double bDb = xb >= 0 ? 12.0 * xb + 6.0 * xb * xb : 12.0 * xb - 3.0 * xb * xb;   // -15 .. +18 dB
-                // v2.11 : TREBLE beaucoup plus doux autour de midi (mesure sur la vraie Thorn : 3 graduations ne changent
+                // v2.11 : TREBLE beaucoup plus doux autour de midi (mesure : 3 graduations ne changent
                 // presque rien), la course accelere toujours vers les butees
                 const double tDb = xt >= 0 ? DOORN_TREB_K * xt + 10.0 * xt * xt : DOORN_TREB_K * xt - 3.0 * xt * xt;
                 const double punchK = 0.575 + 0.175 * xb;                                              // 0,40 -> 0,75 sans saut
@@ -502,7 +500,7 @@ namespace doorn
                 eqTreb.highShelf (sr, DOORN_TREB_HZ, tDb, 0.7);
                 eqTrebAir.peak (sr, 5500.0, 0.9, xt > 0 ? 4.0 * xt * xt : 0.0);                       // brillance progressive
             }
-            eqMid.peak (sr, DOORN_MID_HZ, 1.0, midDb);   // v2.11 : medium de la Thorn centre vers 750 Hz, course plus douce
+            eqMid.peak (sr, DOORN_MID_HZ, 1.0, midDb);   // v2.11 : medium centre vers 750 Hz, course plus douce
             for (int k = 0; k < 8; ++k) veq[k].peak (sr, veqHz[k], 1.1, veqDb[k]);
         }
 

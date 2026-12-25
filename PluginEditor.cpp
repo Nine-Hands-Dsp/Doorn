@@ -1,7 +1,5 @@
 #include "PluginEditor.h"
 #include "BinaryData.h"
-#include "WigaWindowSize.h"
-#include "NineHandsGlow.h"
 
 // v4.1.2 / v4.1.3 : halos de la LED et du potard BOOST a 50 % de ceux du design (demande de l'utilisateur) ; le reglage Glow s'applique par-dessus
 static constexpr float ledHaloScale = 1.0f;   // v4.2 : halos deja reduits dans les sprites du design v030 (pack de l'utilisateur)
@@ -86,7 +84,6 @@ void DoornKnob::rebuild (float sc)
         cCentre = fit (img->centre); cRot = fit (img->rotating); cReflect = fit (img->reflect);
     }
     frame   = Image (Image::ARGB, fw, fh, true);
-    scratch = Image (Image::ARGB, fw, fh, true);
     drawnAngle = 1.0e9f;
 }
 
@@ -97,16 +94,10 @@ void DoornKnob::tick (float sc)
     if (! frame.isValid()) return;
 
     const float a = startAngle + (float) valueToProportionOfLength (getValue()) * (endAngle - startAngle);
-    const float v = lastAngle > 1.0e8f ? 0.0f : a - lastAngle;
-    lastAngle = a;
-    if (std::abs (v) > 1.0e-5f) blurDir = v > 0.0f ? 1.0f : -1.0f;
-    blurSpan = jmax (jmin (std::abs (v), blurMax), blurSpan * blurDecay);
-    if (blurSpan < 0.002f) blurSpan = 0.0f;
-
-    if (std::abs (a - drawnAngle) > 1.0e-4f || blurSpan != drawnSpan || lit != drawnLit)
+    if (std::abs (a - drawnAngle) > 1.0e-4f || lit != drawnLit)
     {
         render (a);
-        drawnAngle = a; drawnSpan = blurSpan; drawnLit = lit;
+        drawnAngle = a; drawnLit = lit;
         repaint();
     }
 }
@@ -126,55 +117,7 @@ void DoornKnob::render (float a)
     if (centre->isValid()) g.drawImageAt (*centre, spriteOx, spriteOy);  // centre fixe
     // pivot = centre exact du sprite (w/2, h/2 en coordonnees de bord de pixel : 100,5 / 54,5 a 100 %)
     auto at = [px, ox, oy] (float ang) { return AffineTransform::translation (ox, oy).rotated (ang, ox + px * 0.5f, oy + px * 0.5f); };
-    if (rot->isValid())
-    {
-        if (blurSpan <= 0.0f) g.drawImageTransformed (*rot, at (a));    // couronne + fleche, nettes a l'arret
-        else
-        {
-            // flou : positions espacees de 3 deg au plus, MOYENNE EXACTE des pixels (premultiplies).
-            // (v4.1.1 : l'ancienne moyenne « progressive » par superposition rendait opaque une couronne
-            //  translucide pendant la rotation : la couronne de verre du BOOST devenait blanche en tournant.)
-            const int n = jlimit (4, 16, (int) std::ceil (blurSpan / blurStep) + 1);
-            const int w = scratch.getWidth(), h = scratch.getHeight();
-            accum.assign ((size_t) w * (size_t) h * 4, 0u);
-            for (int k = 0; k < n; ++k)
-            {
-                const float t = (float) k / (float) (n - 1);
-                scratch.clear (scratch.getBounds());
-                {
-                    Graphics gs (scratch);
-                    gs.setImageResamplingQuality (Graphics::highResamplingQuality);
-                    gs.drawImageTransformed (*rot, at (a - blurDir * blurSpan * t));
-                }
-                const Image::BitmapData bd (scratch, Image::BitmapData::readOnly);
-                for (int y = 0; y < h; ++y)
-                {
-                    uint32* acc = accum.data() + (size_t) y * (size_t) w * 4;
-                    for (int x = 0; x < w; ++x, acc += 4)
-                    {
-                        const auto* px4 = reinterpret_cast<const PixelARGB*> (bd.getPixelPointer (x, y));
-                        acc[0] += px4->getAlpha(); acc[1] += px4->getRed(); acc[2] += px4->getGreen(); acc[3] += px4->getBlue();
-                    }
-                }
-            }
-            {
-                const uint32 half = (uint32) n / 2;
-                Image::BitmapData bd (scratch, Image::BitmapData::writeOnly);
-                for (int y = 0; y < h; ++y)
-                {
-                    const uint32* acc = accum.data() + (size_t) y * (size_t) w * 4;
-                    for (int x = 0; x < w; ++x, acc += 4)
-                    {
-                        auto* px4 = reinterpret_cast<PixelARGB*> (bd.getPixelPointer (x, y));
-                        // valeurs premultipliees : la moyenne reste valide (r, g, b <= alpha)
-                        px4->setARGB ((uint8) ((acc[0] + half) / (uint32) n), (uint8) ((acc[1] + half) / (uint32) n),
-                                      (uint8) ((acc[2] + half) / (uint32) n), (uint8) ((acc[3] + half) / (uint32) n));
-                    }
-                }
-            }
-            g.drawImageAt (scratch, 0, 0);
-        }
-    }
+    if (rot->isValid()) g.drawImageTransformed (*rot, at (a));         // couronne + fleche, toujours nettes
     if (cReflect.isValid()) g.drawImageAt (cReflect, spriteOx, spriteOy);  // reflet fixe par-dessus
 }
 
@@ -400,6 +343,7 @@ DoornAudioProcessorEditor::DoornAudioProcessorEditor (DoornAudioProcessor& p)
     for (int i = 0; i < numValueIds; ++i)
         lastValues[i] = proc.raw (valueIds[i]);
     lastPresetCounter = proc.presetCounter.load();
+    lastPreset = buildPresetLine();
     lastMidiCount = proc.midiCounter.load();
     ledLevel = proc.raw ("active") > 0.5f ? 1.0f : 0.0f;
     glowPc = NineHandsGlow::percent (JucePlugin_Name);
@@ -460,6 +404,14 @@ float DoornAudioProcessorEditor::physicalScale() const
 void DoornAudioProcessorEditor::showStatus()
 {
     statusUntil = Time::getMillisecondCounterHiRes() + 2500.0;
+}
+
+// message bref a la place du nom du preset
+void DoornAudioProcessorEditor::say (const String& text)
+{
+    learnLine = text;
+    learnLineUntil = statusUntil = Time::getMillisecondCounterHiRes() + 1800.0;
+    lastPresetCounter = proc.presetCounter.load();
 }
 
 //==============================================================================
@@ -545,12 +497,8 @@ String DoornAudioProcessorEditor::buildStatusLine() const
 
 String DoornAudioProcessorEditor::buildPresetLine() const
 {
-    const int cp = proc.currentPreset.load();
-    String s;
-    if (cp >= 0 && cp < DoornAudioProcessor::getNumFactoryPresets())
-        s << (cp + 1) << ". " << DoornAudioProcessor::getFactoryPreset (cp).name;
-    else if (cp > 100) s << "User " << (cp - 100);
-    else               s << "Edited";
+    String s = proc.presets.line (proc.currentPreset.load(), DoornAudioProcessor::getNumFactoryPresets(),
+                                  [] (int i) { return String (i + 1) + ". " + DoornAudioProcessor::getFactoryPreset (i).name; });
     if (proc.raw ("active") < 0.5f) s << "  (bypass)";
     return s;
 }
@@ -561,6 +509,7 @@ void DoornAudioProcessorEditor::timerCallback()
     const double now = Time::getMillisecondCounterHiRes();
     if (getPeer() != lastPeer || now - lastRendererCheckMs > 1000.0) { lastRendererCheckMs = now; useSoftwareRenderer(); }
     hostLock.track (*this);
+    sizeKeeper.tick (*this, getHeight(), [this] { return sizeHeight (NineHandsWindow::openIndex (JucePlugin_Name, proc.uiSizeIdx.load(), numSizes)); }, [this] (int h) { setScaledHeight (h); });
 
     // cache : reconstruit ici seulement (jamais dans paint)
     if (resizeSettle > 0 && --resizeSettle == 0) rebuildCaches (forcedScale > 0.0f ? forcedScale : 0.0f);
@@ -580,7 +529,7 @@ void DoornAudioProcessorEditor::timerCallback()
         repaint();
     }
 
-    // potards : image prete recalculee ici (rotation, flou de mouvement, fondu du BOOST)
+    // potards : image prete recalculee ici (rotation, fondu du BOOST)
     for (auto& k : knobs) k.tick (cacheScale > 0.0f ? cacheScale : physicalScale());
 
     eqSwitch.tick (now);
@@ -594,8 +543,12 @@ void DoornAudioProcessorEditor::timerCallback()
         if (std::abs (v - lastValues[i]) > 1.0e-4f) { lastValues[i] = v; changed = i; ++numChanged; }
     }
     const int pcount = proc.presetCounter.load();
-    if (pcount != lastPresetCounter) { lastPresetCounter = pcount; numChanged = 0; }   // preset : affiche dans l'ecran
-    if (numChanged == 1) { lastChanged = changed; showStatus(); learnLineUntil = 0.0; }
+    if (pcount != lastPresetCounter) { lastPresetCounter = pcount; numChanged = 0; statusUntil = learnLineUntil = 0.0; }       // preset charge : son nom tout de suite
+    if (numChanged == 1)
+    {
+        lastChanged = changed; showStatus(); learnLineUntil = 0.0;
+        if (changed < 9) proc.currentPreset = NineHandsPresets::editedIndex;       // reglage du preset : son nom reste affiche, suivi de « * »
+    }
     for (int i = 0; i < DoornAudioProcessor::numKnobs; ++i)
         if (knobs[i].isMouseButtonDown()) { lastChanged = i; showStatus(); learnLineUntil = 0.0; }
     // MIDI Learn : attente puis confirmation 2 s dans la ligne d'etat
@@ -618,11 +571,6 @@ void DoornAudioProcessorEditor::timerCallback()
     const int mc = proc.midiCounter.load();
     if (mc != lastMidiCount) { lastMidiCount = mc; midiFlash = 8; }
     if (midiFlash > 0) --midiFlash;
-
-    // fondu croise court : ~120 ms a l'apparition de la ligne d'etat, ~300 ms au retour de la barre de presets
-    const float target = now < statusUntil ? 1.0f : 0.0f;
-    if (target > statusAlpha) statusAlpha = jmin (1.0f, statusAlpha + 0.28f);
-    else if (target < statusAlpha) statusAlpha = jmax (0.0f, statusAlpha - 0.11f);
 
     // clic droit > Glow : reglage commun a toutes les fenetres, relu toutes les 3 s (jamais dans paint)
     if (now - lastGlowReadMs > 3000.0)
@@ -655,6 +603,7 @@ void DoornAudioProcessorEditor::timerCallback()
 
     // (le message de learn reste pendant le fondu de sortie)
     const auto l1 = (learnLineUntil > 0.0 && now < learnLineUntil + 800.0 ? learnLine : buildStatusLine()), pl = buildPresetLine();
+    statusAlpha = now < statusUntil && l1.isNotEmpty() ? 1.0f : 0.0f;       // la ligne d'etat remplace le nom du preset (sans fondu, jamais d'ecran vide) ; les fleches restent
     const bool textChanged = l1 != lastLine1;
     lastLine1 = l1;
     if (std::abs (statusAlpha - drawnStatus) > 0.003f || (statusAlpha > 0.0f && textChanged))
@@ -689,39 +638,31 @@ void DoornAudioProcessorEditor::drawLed (Graphics& g)
 void DoornAudioProcessorEditor::drawScreen (Graphics& g)
 {
     // une seule pastille, a la taille de reference (Strong Pickle), avec la matiere de l'ecran du design :
-    // fin contour sombre, liseré gris clair de 1 px, face noire ; barre de presets au repos, ligne d'etat pendant
-    // les reglages, en fondu croise, meme police et meme taille
+    // fin contour sombre, liseré gris clair de 1 px, face noire ; barre de presets au repos, ligne d'etat entre
+    // les fleches pendant les reglages, meme police et meme taille
     const auto r = screenRect;
     const float rad = r.getHeight() * 0.5f;
     g.setColour (Colour (0xff151516));
     g.fillRoundedRectangle (r.expanded (0.6f), rad + 0.6f);
-    g.setColour (Colour (0xff6f6f71).withAlpha (hoverZone != 0 && statusAlpha <= 0.0f ? 1.0f : 0.85f));
+    g.setColour (Colour (0xff6f6f71).withAlpha (hoverZone != 0 ? 1.0f : 0.85f));
     g.fillRoundedRectangle (r, rad);
     g.setColour (screenFace);
     g.fillRoundedRectangle (r.reduced (0.6f), rad - 0.6f);
 
-    const float a = statusAlpha, pa = 1.0f - a;
     g.setFont (Font (FontOptions (labelFace).withHeight (barFont)));
-    if (pa > 0.0f)
+    auto arrow = [&] (Rectangle<float> ar, bool left, bool hot)
     {
-        auto arrow = [&] (Rectangle<float> ar, bool left, bool hot)
-        {
-            Path p; const auto c = ar.getCentre(); const float sz = arrowSize;
-            if (left) p.addTriangle (c.x + sz * 0.6f, c.y - sz, c.x + sz * 0.6f, c.y + sz, c.x - sz * 0.8f, c.y);
-            else      p.addTriangle (c.x - sz * 0.6f, c.y - sz, c.x - sz * 0.6f, c.y + sz, c.x + sz * 0.8f, c.y);
-            g.setColour (inkWhite.withAlpha ((hot ? 1.0f : 0.6f) * pa));
-            g.fillPath (p);
-        };
-        arrow (r.withWidth (arrowZone), true, hoverZone == 1);
-        arrow (r.withTrimmedLeft (r.getWidth() - arrowZone), false, hoverZone == 3);
-        g.setColour ((midiFlash > 0 ? Colour (0xffffd9a0) : inkWhite).withAlpha ((hoverZone == 2 ? 1.0f : 0.92f) * pa));
-        g.drawFittedText (lastPreset, r.reduced (arrowZone, 0.0f).toNearestInt(), Justification::centred, 1, 0.7f);
-    }
-    if (a > 0.0f)
-    {
-        g.setColour (inkWhite.withAlpha (a));
-        g.drawFittedText (lastLine1, r.reduced (rad, 0.0f).toNearestInt(), Justification::centred, 1, 0.6f);
-    }
+        Path p; const auto c = ar.getCentre(); const float sz = arrowSize;
+        if (left) p.addTriangle (c.x + sz * 0.6f, c.y - sz, c.x + sz * 0.6f, c.y + sz, c.x - sz * 0.8f, c.y);
+        else      p.addTriangle (c.x - sz * 0.6f, c.y - sz, c.x - sz * 0.6f, c.y + sz, c.x + sz * 0.8f, c.y);
+        g.setColour (inkWhite.withAlpha (hot ? 1.0f : 0.6f));
+        g.fillPath (p);
+    };
+    arrow (r.withWidth (arrowZone), true, hoverZone == 1);
+    arrow (r.withTrimmedLeft (r.getWidth() - arrowZone), false, hoverZone == 3);
+    const bool status = statusAlpha > 0.0f;                    // la ligne d'etat remplace le nom du preset entre les fleches
+    g.setColour (status ? inkWhite : (midiFlash > 0 ? Colour (0xffffd9a0) : inkWhite).withAlpha (hoverZone == 2 ? 1.0f : 0.92f));
+    g.drawFittedText (status ? lastLine1 : lastPreset, r.reduced (arrowZone, 0.0f).toNearestInt(), Justification::centred, 1, 0.6f);
 }
 
 void DoornAudioProcessorEditor::paint (Graphics& g)
@@ -766,12 +707,7 @@ void DoornAudioProcessorEditor::mouseDown (const MouseEvent& e)
 {
     if (e.mods.isPopupMenu()) { showContextMenu(); return; }
     const int zone = presetZoneAt (e.position / unitScale());
-    if (zone != 0 && statusAlpha > 0.0f)
-    {
-        // la ligne d'etat ne bloque pas les clics : la barre de presets revient et le clic agit
-        statusUntil = 0.0; learnLineUntil = 0.0; statusAlpha = 0.0f;
-        askRepaint (scaled (screenRect.expanded (3.0f)));
-    }
+    if (zone != 0) statusUntil = learnLineUntil = 0.0;       // la ligne d'etat ne bloque pas les clics
     switch (zone)
     {
         case 1: stepPreset (-1); break;
@@ -783,10 +719,7 @@ void DoornAudioProcessorEditor::mouseDown (const MouseEvent& e)
 
 void DoornAudioProcessorEditor::stepPreset (int delta)
 {
-    const int n = DoornAudioProcessor::getNumFactoryPresets();
-    int cp = proc.currentPreset.load();
-    if (cp < 0 || cp >= n) cp = delta > 0 ? -1 : 0;
-    proc.applyFactoryPreset ((cp + delta + n) % n);
+    userPresets.step (delta, proc.currentPreset.load(), DoornAudioProcessor::getNumFactoryPresets(), [this] (int i) { proc.applyFactoryPreset (i); });
 }
 
 void DoornAudioProcessorEditor::showPresetMenu()
@@ -794,30 +727,19 @@ void DoornAudioProcessorEditor::showPresetMenu()
     PopupMenu m;
     m.setLookAndFeel (&menuLnf);
     NineHandsMenu::addHeader (m, menuLnf.f, NineHandsMenu::icoPreset, menuAccent, "Presets", buildPresetLine());
-    m.addSectionHeader ("Factory presets");
+    m.addSectionHeader ("Factory Presets");
     for (int i = 0; i < DoornAudioProcessor::getNumFactoryPresets(); ++i)
         NineHandsMenu::addItem (m, 100 + i, String (i + 1) + ". " + DoornAudioProcessor::getFactoryPreset (i).name,   // point simple : jamais d'icone deduite du nom
                                 NineHandsMenu::icoDot, true, proc.currentPreset.load() == i);
     m.addSeparator();
-    PopupMenu load, save;
-    for (int slot = 1; slot <= 9; ++slot)
-    {
-        const bool exists = proc.hasUserPreset (slot);
-        load.addItem (200 + slot, "User " + String (slot) + (exists ? "" : "  (empty)"), exists, proc.currentPreset.load() == 100 + slot);
-        save.addItem (300 + slot, "User " + String (slot) + (exists ? "  (overwrite)" : ""));
-    }
-    m.addSubMenu ("Load user preset", load);
-    m.addSubMenu ("Save user preset", save);
-
+    userPresets.add (m, proc.currentPreset.load());
     // menu de presets ouvert d'un clic gauche sur l'ecran : accroche a l'ecran
-    m.showMenuAsync (PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (scaled (screenRect))),
+    m.showMenuAsync (NineHandsWindow::centredOn (m, menuLnf, localAreaToGlobal (scaled (screenRect))),
         [safe = Component::SafePointer<DoornAudioProcessorEditor> (this)] (int r)
         {
-            if (safe == nullptr || r == 0) return;
+            if (safe == nullptr || r == 0 || safe->userPresets.handle (r)) return;
             auto& pr = safe->proc;
             if      (r >= 100 && r < 200) pr.applyFactoryPreset (r - 100);
-            else if (r > 200 && r < 300)  pr.loadUserPreset (r - 200);
-            else if (r > 300 && r < 400)  pr.saveUserPreset (r - 300);
         });
 }
 
@@ -837,7 +759,7 @@ PopupMenu DoornAudioProcessorEditor::buildContextMenu (int learnIdx)
     auto ccText = [this] (int i)
     {
         const int cc = proc.ccMap[i].load();
-        return cc >= 0 ? "CC " + String (cc) : String ("not assigned");
+        return cc >= 0 ? "CC " + String (cc) : String ("Not Assigned");
     };
     const int lt = proc.learnTarget.load();
 
@@ -849,7 +771,7 @@ PopupMenu DoornAudioProcessorEditor::buildContextMenu (int learnIdx)
         addHeader (menu, menuLnf.f, ico, menuAccent, name, "MIDI: " + ccText (learnIdx));
         menu.addItem (1000 + learnIdx, "MIDI Learn: " + name, true, lt == learnIdx);
         menu.addItem (1100 + learnIdx, "Clear MIDI: " + name, proc.ccMap[learnIdx].load() >= 0);
-        menu.addItem (1200, "Cancel MIDI learn", lt >= 0);
+        menu.addItem (1200, "Cancel MIDI Learn", lt >= 0);
     }
     else
     {
@@ -859,22 +781,14 @@ PopupMenu DoornAudioProcessorEditor::buildContextMenu (int learnIdx)
         PopupMenu factory;
         for (int i = 0; i < DoornAudioProcessor::getNumFactoryPresets(); ++i)
             NineHandsMenu::addItem (factory, 100 + i, String (i + 1) + ". " + DoornAudioProcessor::getFactoryPreset (i).name, icoDot, true, proc.currentPreset.load() == i);
-        menu.addSubMenu ("Factory presets", factory);
-        PopupMenu load, save;
-        for (int slot = 1; slot <= 9; ++slot)
-        {
-            const bool exists = proc.hasUserPreset (slot);
-            load.addItem (200 + slot, "User " + String (slot) + (exists ? "" : "  (empty)"), exists, proc.currentPreset.load() == 100 + slot);
-            save.addItem (300 + slot, "User " + String (slot) + (exists ? "  (overwrite)" : ""));
-        }
-        menu.addSubMenu ("Load user preset", load);
-        menu.addSubMenu ("Save user preset", save);
+        menu.addSubMenu ("Factory Presets", factory);
+    userPresets.add (menu, proc.currentPreset.load());
         menu.addSeparator();
 
         PopupMenu settings;
         const int gNow = jlimit (0, 3, roundToInt (proc.raw ("gate")));
         const char* gateNames[4] = { "Off", "Light", "Medium (default)", "Strong" };
-        settings.addSectionHeader ("Noise gate");
+        settings.addSectionHeader ("Noise Gate");
         for (int i = 0; i < 4; ++i) NineHandsMenu::addItem (settings, 50 + i, gateNames[i], i == 0 ? icoDot : icoGate, true, gNow == i);
         menu.addSubMenu ("Settings", settings);
         menu.addSeparator();
@@ -884,15 +798,15 @@ PopupMenu DoornAudioProcessorEditor::buildContextMenu (int learnIdx)
         for (int i = 0; i < DoornAudioProcessor::numLearn; ++i)
             NineHandsMenu::addItem (midi, 1000 + i, "Learn: " + String (DoornAudioProcessor::learnDef (i).name) + " (" + ccText (i) + ")", i >= 8 ? icoSwitch : icoMidi, true, lt == i);
         midi.addSeparator();
-        midi.addItem (1200, "Cancel MIDI learn", lt >= 0);
-        midi.addItem (1201, "Clear all MIDI assignments");
+        midi.addItem (1200, "Cancel MIDI Learn", lt >= 0);
+        midi.addItem (1201, "Clear All MIDI Assignments");
         menu.addSubMenu ("MIDI", midi);
         menu.addSeparator();
 
         const char* names[numSizes] = { "60 %", "75 %", "100 %" };
         const int heights[numSizes] = { sizeHeight (0), sizeHeight (1), sizeHeight (2) };
-        menu.addSubMenu ("Plugin size", NineHandsWindow::sizeMenu (JucePlugin_Name, numSizes, names, heights, getHeight()));
-        menu.addSubMenu ("Glow intensity", NineHandsWindow::glowMenu (glowPc));
+        menu.addSubMenu ("Plugin Size", NineHandsWindow::sizeMenu (JucePlugin_Name, numSizes, names, heights, getHeight()));
+        menu.addSubMenu ("Glow Intensity", NineHandsWindow::glowMenu (glowPc));
     }
     return menu;
 }
@@ -903,7 +817,7 @@ void DoornAudioProcessorEditor::showContextMenu (int learnIdx)
     menu.showMenuAsync (PopupMenu::Options().withMousePosition(),       // menu clic droit : toujours la ou l'on clique
         [safe = Component::SafePointer<DoornAudioProcessorEditor> (this)] (int r)
         {
-            if (safe == nullptr || r == 0) return;
+            if (safe == nullptr || r == 0 || safe->userPresets.handle (r)) return;
             auto& ed = *safe;
             auto& pr = ed.proc;
             int inst = pr.uiSizeIdx.load();
@@ -912,18 +826,13 @@ void DoornAudioProcessorEditor::showContextMenu (int learnIdx)
             if (const int pc = NineHandsWindow::handleGlow (r, JucePlugin_Name))
             {
                 ed.setGlowPercent (pc);
-                ed.learnLine = "Glow  " + String (pc) + " %";        // ligne d'etat, brievement
-                ed.learnLineUntil = Time::getMillisecondCounterHiRes() + 1500.0;
-                ed.statusUntil = jmax (ed.statusUntil, ed.learnLineUntil);
+                ed.say ("Glow  " + String (pc) + " %");
                 return;
             }
             if      (r == NineHandsWindow::idLatch)     pr.setParamValue ("midiFsMode", 0.0f);
             else if (r == NineHandsWindow::idMomentary) pr.setParamValue ("midiFsMode", 1.0f);
             else if (r >= 50 && r <= 53) pr.setParamValue ("gate", (float) (r - 50));
             else if (r >= 100 && r < 200) pr.applyFactoryPreset (r - 100);
-            else if (r > 200 && r < 300)  pr.loadUserPreset (r - 200);
-            else if (r > 300 && r < 400)  pr.saveUserPreset (r - 300);
-            else if (r >= 1000) { ed.handleMidiMenu (r); return; }
-            ed.showStatus();
+            else if (r >= 1000) ed.handleMidiMenu (r);
         });
 }
